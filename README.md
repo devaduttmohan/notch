@@ -6,14 +6,11 @@ of the physical notch.
 
 ## Install
 
-```sh
-brew install --cask devaduttmohan/tap/notch
-```
-
-Homebrew installs Notch.app and puts `notchctl` on your PATH (it lives inside the app). Or
-download `Notch-x.y.z.zip` from the [releases](https://github.com/devaduttmohan/notch/releases),
+Download `Notch-x.y.z.zip` from the [releases](https://github.com/devaduttmohan/notch/releases),
 unzip it into Applications and right-click › Open the first time (the app is signed locally,
-not notarised). Apple silicon, macOS 14 or later.
+not notarised). Apple silicon, macOS 14 or later. `notchctl` lives inside the app
+(`/Applications/Notch.app/Contents/MacOS/notchctl`); link it into a folder on your PATH to
+call it by name.
 
 ## Updates
 
@@ -35,8 +32,7 @@ swaps the two, starts it, and keeps the old one until the new one has been runni
 Anything wrong, nothing is replaced; if the new version doesn't start, the old one goes back.
 A failure is reported after the restart (a banner and the About card); a success with
 "Updated to Notch x.y.z" and what's new. Settings, Calendar access, the login item and the
-Jenkins token all carry over. The Homebrew cask is `auto_updates true`, so Homebrew leaves
-updating to Notch (`brew upgrade --greedy` still works).
+Jenkins token all carry over.
 
 Copies that don't update themselves, with the reason in About: a build from source
 (`build/Notch.app` in a checkout, or `swift run`), a copy macOS runs from a temporary place
@@ -65,10 +61,9 @@ then sets the version, builds and zips Notch.app and checks the zip (signature, 
 Notch, version, Apple silicon, `notchctl` inside); anything wrong puts Info.plist back with
 nothing committed. Then it commits and pushes the version, uploads the release as a draft,
 waits for GitHub's checksum of the zip and checks it matches, publishes it (tagged on the
-commit that was built), updates the Homebrew cask in the tap (`../homebrew-tap`, or `TAP_DIR`)
-and pushes it, and reinstalls here unless `--no-install`. GitHub calls after the upload are
-retried. If it stops after the push but before the upload, run it again: it carries on. The
-cask's template is `packaging/homebrew/notch.rb`.
+commit that was built), and reinstalls here unless `--no-install`. GitHub calls after the
+upload are retried. If it stops after the push but before the upload, run it again: it carries
+on.
 
 Known limits: a few failure messages after the upload can give imperfect advice (a draft that
 never shows in GitHub's list reads as a network failure; if reading the checksum keeps failing

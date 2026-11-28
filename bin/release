@@ -13,14 +13,12 @@
 #   4. uploads the GitHub release as a draft (the notes, the zip, the Chrome extension zip),
 #      waits for GitHub's checksum of the zip (up to DIGEST_WAIT s, default 60), checks it
 #      matches, and only then publishes it, tagged on the commit that was built
-#   5. updates the Homebrew cask (packaging/homebrew/notch.rb) in the tap and pushes it
-#      (TAP_DIR, default ../homebrew-tap; skipped with a note if it isn't there)
-#   6. reinstalls the new version here (bin/notch), unless --no-install
+#   5. reinstalls the new version here (bin/notch), unless --no-install
 #
 # Needs a clean main branch and gh signed in (gh auth status). If it stops after step 3 and
 # before the release is uploaded (say the network dropped), run it again with the same version:
 # it sees the version is already set and carries on from the build. If a draft was uploaded,
-# delete it first (it says so); once the release is published, finish the cask by hand.
+# delete it first (it says so).
 # CO_AUTHOR="Name <email>" adds a Co-Authored-By line to the commits it makes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -35,7 +33,6 @@ done
 VERSION="${POSITIONAL[0]:?usage: bin/release <version> [notes.md] [--no-install]}"
 NOTES="${POSITIONAL[1]:-build/release/notes-$VERSION.md}"
 TRAILER=(); [ -n "${CO_AUTHOR:-}" ] && TRAILER=(-m "Co-Authored-By: $CO_AUTHOR")
-TAP_DIR="${TAP_DIR:-$ROOT/../homebrew-tap}"
 PLIST="Resources/Info.plist"
 REPO="$(/usr/libexec/PlistBuddy -c "Print :NotchUpdateRepo" "$PLIST")"
 ZIP="build/release/Notch-$VERSION.zip"
@@ -88,7 +85,7 @@ codesign -d -r- "$CHECK/Notch.app" 2>&1 | grep -q 'identifier "dev.notch.Notch"'
 [ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$CHECK/Notch.app/Contents/Info.plist")" = "$VERSION" ] \
   || { echo "The zipped app isn't $VERSION"; exit 1; }
 [ -x "$CHECK/Notch.app/Contents/MacOS/notchctl" ] || { echo "notchctl is missing from the app"; exit 1; }
-# Apple silicon, as the cask says and the updater checks (a build under Rosetta would be Intel-only).
+# Apple silicon, as the updater checks (a build under Rosetta would be Intel-only).
 file -b "$CHECK/Notch.app/Contents/MacOS/Notch" | grep -qw "arm64" \
   || { echo "The app isn't built for Apple silicon (arm64); build it outside Rosetta"; exit 1; }
 SHA="$(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
@@ -140,18 +137,6 @@ if ! retry gh api -X PATCH "repos/$REPO/releases/$ID" -F draft=false -f make_lat
 fi
 echo "Published: https://github.com/$REPO/releases/tag/v$VERSION"
 
-# 5. The Homebrew cask
-if [ -d "$TAP_DIR/.git" ]; then
-  mkdir -p "$TAP_DIR/Casks"
-  sed -e "s/VERSION/$VERSION/" -e "s/SHA256/$SHA/" packaging/homebrew/notch.rb > "$TAP_DIR/Casks/notch.rb"
-  git -C "$TAP_DIR" add Casks/notch.rb
-  git -C "$TAP_DIR" commit -q -m "notch $VERSION" ${TRAILER[@]+"${TRAILER[@]}"}
-  git -C "$TAP_DIR" push -q origin HEAD
-  echo "Cask updated: notch $VERSION"
-else
-  echo "No tap at $TAP_DIR: the Homebrew cask wasn't updated (set TAP_DIR to your homebrew-tap checkout)"
-fi
-
-# 6. This Mac
+# 5. This Mac
 if [ "$INSTALL" = 1 ]; then bin/notch --no-log >/dev/null; else echo "Left this Mac's copy as it was (--no-install)"; fi
 echo "Released: https://github.com/$REPO/releases/tag/v$VERSION"

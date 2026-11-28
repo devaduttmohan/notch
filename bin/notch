@@ -52,8 +52,7 @@ BIN="$(swift build -c "$config" --show-bin-path)/Notch"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 cp "$BIN" "$APP/Contents/MacOS/Notch"
-# notchctl rides along inside the app (Homebrew links it onto your PATH; updates replace it
-# with the app). Signed on its own first, so the app's signature covers a signed helper.
+# notchctl rides along inside the app (updates replace it with the app). Signed on its own first, so the app's signature covers a signed helper.
 CTL="$(dirname "$BIN")/notchctl"
 rm -f "$APP/Contents/MacOS/notchctl"                      # never a stale one from an earlier build
 [ -x "$CTL" ] || { echo "notchctl wasn't built."; exit 1; }
