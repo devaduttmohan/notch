@@ -289,7 +289,7 @@ forgets them if it quits.
 
 When the Mac goes offline, after 5 seconds: a "You're offline" banner, then a crossed-out
 Wi-Fi in the pill with how long it's been. A VPN you use (one Notch has seen connected, such
-as Jamf Trust's Private Access) is the same after 15 seconds down, with a crossed-out shield,
+as your company's) is the same after 15 seconds down, with a crossed-out shield,
 since a VPN reconnects by itself when the Wi-Fi changes. Back: a banner saying how long it
 was down, and PRs and Jenkins look again straight away instead of waiting out their back-off.
 The open page has **Dismiss** (hidden until it's back) and **Network Settings**, or the VPN's

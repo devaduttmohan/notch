@@ -38,7 +38,7 @@ enum PRCopyFormat: CaseIterable, Identifiable {
 }
 
 enum PRCopy {
-    /// "SSE-68222: Q&A … (#5076)": the title as you'd say it in Slack.
+    /// "ABC-1234: Fix the login form (#512)": the title as you'd say it in Slack.
     static func label(_ pr: PullRequest) -> String { "\(pr.title) (#\(pr.number))" }
 
     /// The plain text each format copies (and the menu's preview of it).

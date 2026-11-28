@@ -23,7 +23,7 @@ struct JenkinsBuild: Equatable, Identifiable {
     var started: Date
     var duration: TimeInterval       // once finished
     var estimated: TimeInterval      // Jenkins' guess from recent builds; 0 when it has none
-    var cause: String?               // "Started by user Devadutt Mohan"
+    var cause: String?               // "Started by user Jane Doe"
     var stages: [Stage] = []
     var queued = false               // waiting for an executor
     var finishedAt: Date?
@@ -339,7 +339,7 @@ enum Keychain {
         return [account?.id ?? user, user, account?.fullName ?? "", gitHubLogin() ?? ""]
     }
 
-    /// "flyingdutchman.example.com" or a full URL, without a trailing slash.
+    /// "jenkins.example.com" or a full URL, without a trailing slash.
     static func serverURL(_ text: String) -> URL? {
         var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }

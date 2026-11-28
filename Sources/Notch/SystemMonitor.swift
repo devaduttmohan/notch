@@ -7,7 +7,7 @@ struct RunawayProcess: Equatable, Identifiable {
 
     var pid: Int32
     var name: String
-    var folder: String?           // its working folder, e.g. ~/Projects/app-v1 (tells dev servers apart)
+    var folder: String?           // its working folder, e.g. ~/Projects/web-app (tells dev servers apart)
     var cpu: Double               // % of one core over the last half minute, like Activity Monitor
     var memoryGB: Double
     var reason: Reason

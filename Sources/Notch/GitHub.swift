@@ -53,7 +53,7 @@ struct PullRequest: Equatable, Identifiable {
     /// need a full read; the names in `checks` are refreshed when one fails or the run ends.
     var tally: CheckTally?
 
-    /// The Jira key from the branch name ("SSE-68225-embed-save" → "SSE-68225").
+    /// The Jira key from the branch name ("ABC-1234-fix-login" → "ABC-1234").
     var ticket: String? {
         branch.range(of: #"[A-Z][A-Z0-9]+-\d+"#, options: .regularExpression).map { String(branch[$0]) }
     }
@@ -74,7 +74,7 @@ struct PullRequest: Equatable, Identifiable {
     var approved: Bool { checksPass && !approvers.isEmpty && reviewDecision != "CHANGES_REQUESTED" }
     var running: Bool { tally.map { $0.pending > 0 } ?? checks.contains { $0.state == .pending } }
     var failedChecks: [Check] { checks.filter { $0.state == .failure } }
-    /// "surveysparrow-staging-config #796", or just "#5045" in your main repo.
+    /// "infra-config #796", or just "#5045" in your main repo.
     func shortName(mainRepo: String?) -> String {
         repo == mainRepo ? "#\(number)" : "\(repo.split(separator: "/").last ?? "") #\(number)"
     }

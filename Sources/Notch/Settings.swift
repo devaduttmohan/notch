@@ -79,7 +79,7 @@ struct NotchSettings: Codable, Equatable {
     var ignoredProcesses: [String] = SystemMonitor.defaultIgnored
 
     // Pull requests
-    var prIgnoredAuthors = ["saas-devops-2025", "surveysparrow-hatch"]   // bots whose comments are boilerplate
+    var prIgnoredAuthors: [String] = []       // bots whose comments are boilerplate (added in Customise › Modules)
 
     // Updates
     var checkForUpdates = true                // look for new releases on GitHub about every 6 hours

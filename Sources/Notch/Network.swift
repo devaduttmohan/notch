@@ -20,8 +20,8 @@ import SystemConfiguration
 
     struct VPN: Identifiable, Equatable {
         var id: String               // the network service
-        var name: String             // as in System Settings › VPN ("Private Access")
-        var app: URL?                // the app that provides it (Jamf Trust), when there is one
+        var name: String             // as in System Settings › VPN ("Work VPN")
+        var app: URL?                // the app that provides it, when there is one
         var connected = false
     }
 
@@ -257,7 +257,7 @@ import SystemConfiguration
                   let id = SCNetworkServiceGetServiceID(service) as String? else { continue }
             let detail = SCPreferencesPathGetValue(prefs, "/NetworkServices/\(id)/Interface" as CFString) as? [String: Any]
             let subtype = detail?["SubType"] as? String
-            // App VPNs (Jamf Trust, Cisco, WireGuard…), IKEv2 and Cisco IPSec, and L2TP (a PPP
+            // App VPNs (a VPN app's network extension), IKEv2 and Cisco IPSec, and L2TP (a PPP
             // service; PPP on its own is a modem or PPPoE, not a VPN).
             guard ["VPN", "IPSec", "IKEv2"].contains(type) || (type == "PPP" && subtype == "L2TP") else { continue }
             let app = type == "VPN" ? subtype.flatMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) } : nil
@@ -283,7 +283,7 @@ import SystemConfiguration
 
     /// The VPNs in System Settings now, merged into those already known. One missing from a
     /// read keeps its place and its state: a VPN app rewriting its settings can make it vanish
-    /// for a moment (seen with Jamf Trust when the Wi-Fi changes), and starting it afresh then
+    /// for a moment (seen with a company VPN app when the Wi-Fi changes), and starting it afresh then
     /// took a stale "not connected" that stuck. (One really removed stays listed until Notch
     /// restarts, and is never news: it can't connect.)
     static func merged(_ found: [VPN], into known: [VPN]) -> [VPN] {

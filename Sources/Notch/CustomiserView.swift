@@ -1139,22 +1139,9 @@ struct IgnoredAuthorsEditor: View {
 
     var body: some View {
         let ignored = store.value.prIgnoredAuthors
-        let defaults = NotchSettings().prIgnoredAuthors
         let suggestions = suggested(ignored)
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Ignore comments from").font(.system(size: 13, weight: .medium))
-                Spacer()
-                if ignored != defaults {
-                    Button("Restore defaults") {
-                        withAnimation(UISpring.snap) { store.value.prIgnoredAuthors = defaults }
-                    }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(Palette.secondary)
-                    .transition(.opacity)
-                }
-            }
+            Text("Ignore comments from").font(.system(size: 13, weight: .medium))
             Text("Their comments and reviews won't raise banners: bots that only post boilerplate, say. Click × to hear from one again.")
                 .font(.system(size: 11.5))
                 .foregroundStyle(Palette.secondary)
