@@ -56,6 +56,14 @@ struct NotchSettings: Codable, Equatable {
     var builds = false                        // Jenkins builds you start (on once you sign in)
     var network = true                        // offline, and a VPN you use dropping
     var vpnAlerts = true
+    var repoPanels = false                    // a folder's git trees, as panels on the desktop
+    var repoFolder = ""                       // that folder ("~/…")
+    var repoPanelKinds = ["trees", "needs", "overview", "repo"]
+    var repoPanelOrigins: [String: [Double]] = [:]   // panel → its top-left [x, y] on screen
+    var repoPanelSizes: [String: [Double]] = [:]     // panel → its [width, height], once you resize it
+    var repoPinned = ""                       // the One repo panel's tree ("": the first in your list)
+    var repoShown: [String] = []              // the trees the panels show ("~/…"), in your order; none: all, by name
+    var repoPanelStyle: RepoPanelStyle = .design
     var jenkinsURL = ""
     var jenkinsUser = ""
     var jenkinsJobs: [String] = []            // jobs you've built (learned), for your build history

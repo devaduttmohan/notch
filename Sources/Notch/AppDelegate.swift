@@ -11,6 +11,7 @@ import Combine
     private var system: SystemEvents?
     private var meetings: Meetings?
     private var claudeFocus: ClaudeAppFocus?
+    private var repoPanels: RepoPanels?
     private var customiser: Customiser?
     private var monitor: SystemMonitor?
     private let prs = PRWatcher()
@@ -40,6 +41,7 @@ import Combine
         startPullRequests(for: model)
         startBuilds(for: model)
         startNetwork(for: model)
+        startRepoPanels(for: model)
         startLoad(for: model)
         startUpdates(for: model)
         model.openCustomiser = { [weak self] in self?.openCustomiser() }
@@ -141,6 +143,17 @@ import Combine
         model.prsSeen = { [weak self] in self?.prs.markSeen() }
         prs.onAwayChange = { [weak model] away in model?.away = away }
         prs.start()
+    }
+
+    /// A folder's git trees, as panels on the desktop; their buttons' results show in the notch.
+    private func startRepoPanels(for model: NotchModel) {
+        let watch = RepoWatch.shared
+        watch.onBanner = { [weak model] banner in model?.show(banner) }
+        watch.isAway = { [weak self] in !(self?.prs.away.isEmpty ?? true) }
+        watch.start()
+        let panels = RepoPanels()
+        panels.start()
+        repoPanels = panels
     }
 
     /// Offline, and a VPN you use dropping. Back again: PRs and builds look straight away.

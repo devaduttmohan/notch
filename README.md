@@ -132,7 +132,7 @@ apply instantly and save to `~/Library/Application Support/Notch/settings.json`.
   in the open island. PR, build and command alerts set to hide pass like any banner.
   Defaults are as before: Claude and Flock stay; PRs, builds and commands Auto.
 - **Modules:** switch Now Playing, Meetings, Claude Code, command alerts, timers,
-  battery, headphones and Network on or off.
+  battery, headphones, Network and Repo panels on or off.
 - **Meetings:** calendar access, which calendars, when the pill appears, time left,
   chime, video calls only, and what's coming up.
 
@@ -294,6 +294,31 @@ It reads macOS's own state (the network path, and System Settings' VPN services 
 SystemConfiguration); nothing is sent anywhere to check. Wi-Fi joined to a network with no
 internet behind it (a captive portal) still counts as online. Customise › Modules › Network
 can leave VPNs out.
+
+## Repo panels
+
+Panels on your desktop for the git repos in a folder you choose (Customise › Modules › Repo
+panels): above the wallpaper and its icons, below every window, on every Space. Four of them,
+from the "Repo status widget designs" canvas: **Trees** (each repo with its branch and six counts:
+ahead, behind, conflicts, staged, modified, untracked, zeros as faint dots), **Needs you** (the
+repos with conflicts, then behind, then ahead), **Overview** (how many have changes, a tile each)
+and **One repo** (its branch, changes, commits to push and stashes). Pick the repos and their
+order under **Repos** (none picked: every repo, by name); linked worktrees count as repos,
+including ones outside the folder, and submodules fold into their repo. **Look**: the design's
+dark card, or like Apple's widgets (light or dark with your Mac).
+
+Click a branch for a menu of your branches (`git switch`; one checked out in another worktree
+is greyed). Hover a repo, or click it, for **Pull** (`git pull`, your settings), **Push** (asks
+"Push 3?" first; a branch with no upstream is published to origin) and **Submodules** (your
+`git sup` alias, or `git submodule update --init --recursive`). A ring turns while one runs, and
+the notch shows how it went. Buttons run with your terminal's PATH, so hooks find node.
+
+Drag a panel by its background to move it and by its bottom-right corner to resize it; a bigger
+panel shows more, and lists scroll. Both are remembered (Put them back resets them). Notch reads
+each repo with `git status --porcelain=v2` without taking git's lock, when its files change (at
+most every 5 s a repo) and all of them every 5 minutes; it never fetches, pulls or pushes on its
+own. They're windows Notch draws, not macOS widgets: those need an Apple-issued signing
+identity, which a locally signed app doesn't have.
 
 ## The three states
 
@@ -507,6 +532,8 @@ need their own route (not built yet).
 | `Appearance.swift` | background styles, edge highlight, album-art colour |
 | `Meetings.swift` + `MeetingViews.swift` | calendar (EventKit), join links, the meeting pill and panel |
 | `Network.swift` + `NetworkViews.swift` | offline and VPN drops (NWPathMonitor, SystemConfiguration), their pill and page |
+| `Repos.swift` | repo panels' data: finding the trees in a folder, `git status`, file events, the buttons' git commands |
+| `RepoViews.swift` + `RepoPanels.swift` | the four repo panels and their looks; their desktop-level windows (move, resize) |
 | `CustomiserWindow.swift`, `CustomiserView.swift`, `CustomiserControls.swift` | the customiser window, its panes, preview and controls |
 | `Resources/Info.plist` + `bin/notch` | the app bundle: build, sign, launch |
 | `SystemMonitor.swift` + `ProcessViews.swift` | runaway processes, low disk, heat; their pill and panel |

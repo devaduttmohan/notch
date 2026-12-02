@@ -766,6 +766,8 @@ struct ModulesPane: View {
                        detail: "Builds you start, stage by stage.", isOn: $store.value.builds)
             ModuleCard(symbol: "wifi", color: Color(red: 0.1, green: 0.7, blue: 0.72), title: "Network",
                        detail: "Offline, and your VPN dropping.", isOn: $store.value.network)
+            ModuleCard(symbol: "arrow.triangle.branch", color: RepoInk.design.folder, title: "Repo panels",
+                       detail: "A folder's git repos, as panels on your desktop.", isOn: $store.value.repoPanels)
         }
         if store.value.pullRequests {
             PullRequestsCard(store: store, prs: prs, account: prs.account)
@@ -792,6 +794,172 @@ struct ModulesPane: View {
                 .padding(.top, 14)
                 .transition(.opacity.combined(with: .offset(y: -8)))
         }
+        if store.value.repoPanels {
+            RepoPanelsCard(store: store, watch: .shared)
+                .padding(.top, 14)
+                .transition(.opacity.combined(with: .offset(y: -8)))
+        }
+    }
+}
+
+/// Which repos the panels show, in your order: the chosen ones as a list (↑ ↓ to move one, × to
+/// take it out), and the rest as chips to add at the end. None chosen: every repo, by name.
+private struct RepoChooser: View {
+    @ObservedObject var store: SettingsStore
+    let trees: [GitTree]
+
+    var body: some View {
+        let byKey = Dictionary(trees.map { (RepoWatch.key($0.path), $0) }, uniquingKeysWith: { first, _ in first })
+        let chosen = store.value.repoShown.filter { byKey[$0] != nil }
+        let others = trees.filter { !chosen.contains(RepoWatch.key($0.path)) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Repos").font(.system(size: 13, weight: .medium))
+                    Text(chosen.isEmpty ? "Showing every repo, by name. Click one below to start your own list."
+                                        : "The panels show these \(chosen.count), in this order.")
+                        .font(.system(size: 11.5)).foregroundStyle(Palette.secondary)
+                }
+                Spacer()
+                if !chosen.isEmpty {
+                    Button("Clear") { withAnimation(UISpring.snap) { store.value.repoShown = [] } }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(Palette.secondary)
+                }
+            }
+            if !chosen.isEmpty {
+                VStack(spacing: 4) {
+                    ForEach(Array(chosen.enumerated()), id: \.element) { index, key in
+                        let tree = byKey[key]!
+                        HStack(spacing: 8) {
+                            Text("\(index + 1)").font(.system(size: 11, weight: .semibold).monospacedDigit())
+                                .foregroundStyle(Palette.tertiary).frame(width: 16, alignment: .trailing)
+                            if tree.isWorktree {
+                                Image(systemName: "arrow.turn.down.right").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.tertiary)
+                            }
+                            Text(tree.name).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
+                            Text(tree.branchLabel).font(.system(size: 11)).foregroundStyle(Palette.tertiary).lineLimit(1)
+                            Spacer()
+                            IconButton(symbol: "chevron.up", label: "Move \(tree.name) up", enabled: index > 0, size: 22) { move(key, by: -1) }
+                            IconButton(symbol: "chevron.down", label: "Move \(tree.name) down", enabled: index < chosen.count - 1, size: 22) { move(key, by: 1) }
+                            IconButton(symbol: "xmark", label: "Take \(tree.name) out", size: 22) {
+                                withAnimation(UISpring.snap) { store.value.repoShown.removeAll { $0 == key } }
+                            }
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white.opacity(0.05)))
+                        .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                    }
+                }
+            }
+            if !others.isEmpty {
+                FlowRow(items: others.map(\.path)) { path in
+                    let tree = others.first { $0.path == path }!
+                    HStack(spacing: 5) {
+                        Image(systemName: "plus").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.secondary)
+                        if tree.isWorktree {
+                            Image(systemName: "arrow.turn.down.right").font(.system(size: 8, weight: .bold)).foregroundStyle(Palette.tertiary)
+                        }
+                        Text(tree.name).font(.system(size: 11.5, weight: .medium)).lineLimit(1)
+                    }
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(Color.white.opacity(0.08)))
+                    .contentShape(Capsule())
+                    .onTapGesture {
+                        withAnimation(UISpring.snap) { store.value.repoShown = chosen + [RepoWatch.key(path)] }
+                    }
+                    .help(tree.isWorktree ? "Add \(tree.name) (a worktree of \((tree.repo as NSString).lastPathComponent), on \(tree.branchLabel))"
+                                          : "Add \(tree.name) (on \(tree.branchLabel))")
+                }
+            }
+        }
+    }
+
+    /// Moves a chosen repo up or down your list.
+    private func move(_ key: String, by step: Int) {
+        var list = store.value.repoShown
+        guard let index = list.firstIndex(of: key), list.indices.contains(index + step) else { return }
+        list.swapAt(index, index + step)
+        withAnimation(UISpring.snap) { store.value.repoShown = list }
+    }
+}
+
+/// Repo panels: the folder, which panels, which repo One repo follows, and putting them back.
+private struct RepoPanelsCard: View {
+    @ObservedObject var store: SettingsStore
+    @ObservedObject var watch: RepoWatch
+
+    var body: some View {
+        NCard(title: "Repo panels", symbol: "arrow.triangle.branch") {
+            NRow(title: "Folder", detail: store.value.repoFolder.isEmpty ? "Choose the folder that holds your repos." : folderDetail) {
+                NButton(title: store.value.repoFolder.isEmpty ? "Choose…" : "Change…", symbol: "folder",
+                        prominent: store.value.repoFolder.isEmpty) { choose() }
+            }
+            NRow(title: "Look", detail: "The design's dark card, or like Apple's widgets (light or dark with your Mac).") {
+                NSegmented(selection: $store.value.repoPanelStyle, options: RepoPanelStyle.allCases.map { ($0, $0.name) })
+                    .frame(width: 240)
+            }
+            if !watch.trees.isEmpty {
+                RepoChooser(store: store, trees: watch.trees)
+            }
+            ForEach(RepoPanelKind.allCases) { kind in
+                NRow(title: kind.title, detail: kind.detail) {
+                    NToggle(isOn: Binding(get: { store.value.repoPanelKinds.contains(kind.rawValue) }, set: { on in
+                        withAnimation(UISpring.snap) {
+                            store.value.repoPanelKinds.removeAll { $0 == kind.rawValue }
+                            if on { store.value.repoPanelKinds.append(kind.rawValue) }
+                        }
+                    }), tint: Palette.tint)
+                }
+            }
+            NRow(title: "One repo shows", detail: "Its panel follows this repo, or the first in your list.") {
+                Picker("", selection: $store.value.repoPinned) {
+                    Text("The first in your list").tag("")
+                    ForEach(RepoWatch.shown(watch.trees, chosen: store.value.repoShown)) { tree in
+                        Text(tree.name).tag(RepoWatch.key(tree.path))
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 220)
+            }
+            NRow(title: "Positions and sizes", detail: "Drag a panel by its background to move it, or by its corner to resize it.") {
+                let moved = !store.value.repoPanelOrigins.isEmpty || !store.value.repoPanelSizes.isEmpty
+                NButton(title: "Put them back", symbol: "arrow.uturn.backward") {
+                    store.value.repoPanelOrigins = [:]
+                    store.value.repoPanelSizes = [:]
+                }
+                .disabled(!moved)
+                .opacity(moved ? 1 : 0.4)
+            }
+            Text("Notch reads each repo with git status (without git's lock) when its files change, and looks at all of them every 5 minutes. It never fetches, pulls or pushes by itself: the panels' buttons run git switch, git pull, git push (after you confirm) and your git sup, and the result shows in the notch.")
+                .font(.system(size: 11)).foregroundStyle(Palette.tertiary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var folderDetail: String {
+        // (Counts every tree found; the panels show the ones ticked under Repos.)
+        let found = watch.scanned == nil ? "looking…" : "\(watch.trees.count) trees, \(watch.trees.filter { $0.state != .clean }.count) changed"
+        return store.value.repoFolder + " · " + found
+    }
+
+    private func choose() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Show its repos"
+        panel.message = "Choose the folder that holds your git repos."
+        if !store.value.repoFolder.isEmpty {
+            panel.directoryURL = URL(fileURLWithPath: (store.value.repoFolder as NSString).expandingTildeInPath)
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        store.value.repoFolder = (url.path as NSString).abbreviatingWithTildeInPath
+        store.value.repoPinned = ""
     }
 }
 
